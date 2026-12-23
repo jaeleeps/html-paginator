@@ -199,6 +199,12 @@ export interface PageConfig {
    * on the first page). Default: none.
    */
   pageBorder?: string | PageBorder | null;
+  /**
+   * Classes added to the page element (`.hp-page`), e.g. to scope CSS to
+   * a section's pages. Space-separated; a later layer replaces an earlier
+   * one's. Applied while measuring too. Default: none.
+   */
+  className?: string;
 }
 
 export interface PageBorder {
@@ -305,6 +311,14 @@ export interface PaginatorConfig {
   injectStyles?: boolean;
   /** Custom measurement adapter (default: DOM layout measurement). */
   measurer?: MeasureAdapter;
+  /**
+   * Classes added to the pages container (`.hp-pages`) and to the element
+   * holding the measuring probe, e.g. the source's own classes, so CSS
+   * scoped to them (`.report p`) applies to the pages as to the source.
+   * Pages render outside the source, so CSS scoped by its id or by a child
+   * combinator from it (`#content p`, `.content > p`) does not. Default: none.
+   */
+  pagesClass?: string;
 }
 
 /** Content that does not fit its page (see `PaginateResult.overflows`). */

@@ -3,7 +3,7 @@ import type { PageConfig } from './types';
 import type { PageVariants, ResolvedPageConfig } from './pageConfig';
 import { createPageLayout } from './layout';
 import { pageSizeName } from './pageConfig';
-import { marginSides, pagePadding, slotArea } from './pageFrame';
+import { addClasses, marginSides, markPage, pagePadding, slotArea } from './pageFrame';
 import type { PageLayout } from './layout';
 import type { RegionColumns } from './sheets';
 import { renderTemplate } from './renderTemplate';
@@ -30,6 +30,8 @@ export interface BuildPagesOptions extends PageVariants {
   pageOverrides?: Record<number, PageConfig>;
   /** Page layout recorded during distribution (built from the options otherwise). */
   layout?: PageLayout;
+  /** Classes added to the pages container. */
+  pagesClass?: string;
   /** Footnote area for a page's notes, placed between body and footer. */
   renderNotes?: (notes: HTMLElement[]) => HTMLElement;
   /**
@@ -99,6 +101,7 @@ export function buildPages(
 
   const container = doc.createElement('div');
   container.className = CLASS_NAMES.container;
+  addClasses(container, options.pagesClass);
 
   const pages: HTMLElement[] = [];
   const bodies: HTMLElement[] = [];
@@ -198,6 +201,7 @@ export function buildPages(
     const pageEl = doc.createElement('div');
     pageEl.className = CLASS_NAMES.page;
     pageEl.dataset.page = String(dist.page);
+    markPage(pageEl, config, ctx.section);
     pageEl.style.width = config.size.width;
     pageEl.style.height = config.size.height;
     const header = renderTemplate(config.header, ctx, doc);

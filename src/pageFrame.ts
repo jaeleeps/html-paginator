@@ -13,6 +13,21 @@ import type { ResolvedPageConfig } from './pageConfig';
  */
 
 export const HEADER_AREA_CLASS = 'hp-header-area';
+
+/** Section name on a page element (rendered and measuring), for CSS. */
+export const PAGE_SECTION_ATTRIBUTE = 'data-page-section';
+
+/** Add space-separated `classes` to `el`. */
+export function addClasses(el: HTMLElement, classes: string | undefined): void {
+  const names = classes?.split(/\s+/).filter(Boolean) ?? [];
+  if (names.length > 0) el.classList.add(...names);
+}
+
+/** A page's own classes and section name, the same on pages and probes. */
+export function markPage(el: HTMLElement, config: ResolvedPageConfig, section: string | undefined): void {
+  addClasses(el, config.className);
+  if (section !== undefined) el.setAttribute(PAGE_SECTION_ATTRIBUTE, section);
+}
 export const FOOTER_AREA_CLASS = 'hp-footer-area';
 
 /** The four sides of a CSS margin shorthand (top, right, bottom, left). */

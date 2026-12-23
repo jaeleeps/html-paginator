@@ -67,6 +67,15 @@ describe('parseDeclarativeConfig', () => {
     expect(parseDeclarativeConfig(document)!.page).toEqual({ size: 'a4', orientation: 'landscape' });
   });
 
+  it('parses data-hp-class and data-hp-pages-class', () => {
+    document.body.innerHTML =
+      '<template data-hp-config data-hp-class="la" data-hp-pages-class="report"><div data-hp-page="first" data-hp-class="la cover"></div></template><div data-hp-content><p>a</p></div>';
+    const config = parseDeclarativeConfig(document)!;
+    expect(config.page?.className).toBe('la');
+    expect(config.firstPage?.className).toBe('la cover');
+    expect(config.pagesClass).toBe('report');
+  });
+
   it('reads page attributes from content when there is no config element', () => {
     document.body.innerHTML =
       '<div data-hp-content data-hp-size="legal" data-hp-margin="1cm"><p>a</p></div>';

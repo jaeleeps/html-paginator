@@ -27,6 +27,7 @@ export interface ResolvedPageConfig {
   footerDistance?: string;
   verticalAlign: NonNullable<PageConfig['verticalAlign']>;
   pageBorder?: Required<PageBorder>;
+  className?: string;
 }
 
 export const DEFAULT_COLUMN_GAP = '0.5in';
@@ -161,6 +162,7 @@ export function mergePageLayers(...layers: (PageConfig | undefined)[]): Resolved
     footerDistance: merged.footerDistance,
     verticalAlign: resolveVerticalAlign(merged.verticalAlign),
     pageBorder: resolvePageBorder(merged.pageBorder),
+    className: merged.className,
   };
 }
 

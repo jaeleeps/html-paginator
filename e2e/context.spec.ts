@@ -62,4 +62,13 @@ test.describe('context-dependent layout', () => {
     expect(reported.short[0]).toEqual({ page: 1, text: 'S04', clipped: false });
     expect(reported.short.find((o) => o.page === 2)?.text).toBe('ROW-LEFTROW-RIGHT');
   });
+
+  test('applies CSS scoped to the source class given as pagesClass', async ({ page }) => {
+    await openPaginated(page, 'e2e/fixtures/context.html');
+    const scoped = await page.evaluate(() => {
+      const p = Array.from(document.querySelectorAll('.hp-pages p')).find((el) => el.textContent === 'SCOPED')!;
+      return { height: getComputedStyle(p).height, container: document.querySelector('.hp-pages')!.className };
+    });
+    expect(scoped).toEqual({ height: '50px', container: 'hp-pages scoped' });
+  });
 });
