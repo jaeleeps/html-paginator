@@ -1,7 +1,7 @@
 import type { MeasureAdapter, PaginateResult, Paginator, PaginatorConfig } from './types';
 import { buildPages } from './buildPages';
 import { distribute } from './distribute';
-import type { FragmentInfo } from './distribute';
+import type { DistributedPage, FragmentInfo } from './distribute';
 import {
   BREAK_ATTRIBUTE,
   createDomBreaker,
@@ -217,6 +217,8 @@ export function createPaginator(config: PaginatorConfig): Paginator {
       },
     });
     const sheetOf = (enginePage: number): number => useRegion(planner.region(enginePage));
+    /** Engine pages as they open: an item is measured after the items on its page. */
+    const enginePages: DistributedPage<HTMLElement>[] = [];
     const info = (i: FragmentInfo): FragmentInfo => ({ ...i, page: sheetOf(i.page) });
 
     try {
@@ -230,10 +232,13 @@ export function createPaginator(config: PaginatorConfig): Paginator {
             measured.add(el);
             freezeTableColumns(el, (fn) => layoutIn(el, page, fn));
           }
-          return measurer.measure(el, page);
+          return measurer.measure(el, page, enginePages[enginePage - 1]?.items);
         },
         pageHeight: (enginePage, slot) => planner.pageHeight(enginePage, slot),
-        opened: (page) => planner.opened(page),
+        opened: (page) => {
+          enginePages[page.page - 1] = page;
+          planner.opened(page);
+        },
         partial: (page) => planner.partial(page),
         // Sections start a new sheet (except continuous ones, never blank).
         blankPageBefore: (section) => layout.blankPageBefore(section, planner.sheets + 1),

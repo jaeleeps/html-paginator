@@ -36,6 +36,24 @@ afterEach(() => {
 });
 
 describe('createPaginator', () => {
+  it('passes the measurer the items already on the page, in order', () => {
+    const source = mountSource(
+      '<div id="a" data-h="20"></div><div id="b" data-h="20"></div><div id="c" data-h="30"></div>',
+    );
+    const base = stubMeasurer(60);
+    const seen: string[] = [];
+    const measurer: MeasureAdapter = {
+      ...base,
+      measure: (el, page, preceding) => {
+        seen.push(`${el.id}@${page}:${(preceding ?? []).map((p) => p.id).join(',')}`);
+        return base.measure(el);
+      },
+    };
+    createPaginator({ source, measurer }).paginate();
+    // c does not fit after a and b: measured again, alone, on page 2.
+    expect(seen).toEqual(['a@1:', 'b@1:a', 'c@1:a,b', 'c@2:']);
+  });
+
   it('returns a Paginator', () => {
     const paginator = createPaginator({ source: '#content' });
     expectTypeOf(paginator).toEqualTypeOf<Paginator>();
