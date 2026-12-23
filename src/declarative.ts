@@ -5,6 +5,7 @@ import type {
   PageContext,
   PageNumberFormat,
   PageNumbering,
+  PaginateResult,
   Paginator,
   PaginatorConfig,
   SectionConfig,
@@ -389,13 +390,16 @@ export function autoPaginate(
 }
 
 export interface PrintPaginationHandle {
-  /** Paginate now (what `beforeprint` triggers). */
-  run(): void;
+  /**
+   * Paginate now (what `beforeprint` triggers). The result, or null when
+   * the document has no `data-hp-content`.
+   */
+  run(): PaginateResult | null;
   /**
    * Wait for the content's images and web fonts (see `whenContentReady`),
    * then paginate. Use before headless `page.pdf()`.
    */
-  runWhenReady(options?: ReadyOptions): Promise<void>;
+  runWhenReady(options?: ReadyOptions): Promise<PaginateResult | null>;
   /** Restore the original content (what `afterprint` triggers). */
   reset(): void;
   /** Remove the print event listeners. */
@@ -416,13 +420,13 @@ export function bindPrintPagination(
 ): PrintPaginationHandle {
   let paginator: Paginator | null = null;
 
-  const run = (): void => {
+  const run = (): PaginateResult | null => {
     if (!paginator) {
       const config = parseDeclarativeConfig(doc);
-      if (!config) return;
+      if (!config) return null;
       paginator = createPaginator({ ...config, ...overrides });
     }
-    paginator.paginate();
+    return paginator.paginate();
   };
   const reset = (): void => paginator?.reset();
 
@@ -435,7 +439,7 @@ export function bindPrintPagination(
     async runWhenReady(options) {
       const content = doc.querySelector(`[${A.content}]`);
       if (content) await whenContentReady(content, options);
-      run();
+      return run();
     },
     reset,
     unbind(): void {

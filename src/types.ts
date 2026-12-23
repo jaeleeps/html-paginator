@@ -307,9 +307,25 @@ export interface PaginatorConfig {
   measurer?: MeasureAdapter;
 }
 
+/** Content that does not fit its page (see `PaginateResult.overflows`). */
+export interface PageOverflow {
+  /** 1-based page. */
+  page: number;
+  /** The item running past the bottom of the page's body. */
+  element: HTMLElement;
+  /** Its overflow is hidden (`data-break="clip"`). */
+  clipped: boolean;
+}
+
 export interface PaginateResult {
   pages: HTMLElement[];
   totalPages: number;
+  /**
+   * Pages whose content runs past the bottom of the body: an unsplittable
+   * item taller than a page, or content measured shorter than it renders.
+   * Empty when everything fits. Such pages also get `data-hp-overflow`.
+   */
+  overflows: PageOverflow[];
 }
 
 export interface Paginator {

@@ -34,4 +34,32 @@ test.describe('context-dependent layout', () => {
       expect(first.text, id).toContain(`${id}-FILL`);
     }
   });
+
+  test('reports overflowing pages: an oversized block, and content measured too short', async ({ page }) => {
+    await openPaginated(page, 'e2e/fixtures/context.html');
+    const reported = await page.evaluate(() => {
+      const describe = (r: { totalPages: number; overflows: { page: number; element: HTMLElement; clipped: boolean }[] }) =>
+        r.overflows.map((o) => ({ page: o.page, text: o.element.textContent, clipped: o.clipped }));
+      const w = window as unknown as { result: Parameters<typeof describe>[0]; htmlPaginator: any };
+      const tall = describe(w.result);
+      const marked = Array.from(document.querySelectorAll('.hp-pages > .hp-page'), (p, i) =>
+        p.hasAttribute('data-hp-overflow') ? i + 1 : 0,
+      ).filter(Boolean);
+      // A measurer that says every item is 10px tall: page 1 gets them all.
+      const short = w.htmlPaginator.createPaginator({
+        source: '#src',
+        page: { size: 'letter', margin: '0.5in' },
+        measurer: { measure: () => 10, pageHeight: () => 960 },
+      });
+      const result = describe(short.paginate());
+      short.reset();
+      return { tall, marked, short: result };
+    });
+    const tallPage = reported.tall.find((o) => o.text === 'TALL');
+    expect(reported.tall).toEqual([{ page: tallPage!.page, text: 'TALL', clipped: false }]);
+    expect(reported.marked).toEqual([tallPage!.page]);
+    // S04 is the first section to run past the bottom (826px + 313px > 960px).
+    expect(reported.short[0]).toEqual({ page: 1, text: 'S04', clipped: false });
+    expect(reported.short.find((o) => o.page === 2)?.text).toBe('ROW-LEFTROW-RIGHT');
+  });
 });

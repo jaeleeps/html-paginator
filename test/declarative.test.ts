@@ -289,10 +289,10 @@ describe('bindPrintPagination edge cases', () => {
   it('run() is a no-op until declarative markup exists, then paginates', () => {
     document.body.innerHTML = '<div id="x"></div>';
     const handle = bindPrintPagination(document, { measurer });
-    handle.run();
+    expect(handle.run()).toBeNull();
     expect(document.querySelector('.hp-pages')).toBeNull();
     document.body.innerHTML = '<div data-hp-content><p>a</p></div>';
-    handle.run();
+    expect(handle.run()).toMatchObject({ totalPages: 1, overflows: [] });
     expect(document.querySelector('.hp-pages')).not.toBeNull();
     handle.unbind();
   });
