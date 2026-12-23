@@ -8,6 +8,8 @@ All notable changes to html-paginator. The format follows [Keep a Changelog](htt
 
 - **Overflow reporting.** `paginate()` returns `overflows`, listing content that runs past the bottom of a page as `{ page, element, clipped }`: an unsplittable block taller than a page, or content that renders taller than it was measured (each rendered page is checked). Such pages get `data-hp-overflow`. The print handle's `run()` and `runWhenReady()` now return the result too, so a headless PDF pipeline can fail instead of shipping clipped pages.
 - **Page classes.** `className` in any page layer (default, first, odd/even, override, section) adds classes to its pages, and pages carry their section name as `data-page-section`. `pagesClass` adds classes to the pages container, so CSS scoped to the source's classes (`.report p`) keeps applying to the pages. Both are on the measuring probe as well. Declaratively: `data-hp-class`, `data-hp-pages-class`.
+- **Table captions on continuation pages:** `repeatTableCaption`, or `data-repeat-caption` per table. Style the repeats with `table[data-hp-continued] > caption`.
+- **Least rows at a table split:** `minTableRows`, or `data-min-rows="N"` (or `"N M"`) per table, so a header is never left at the foot of a page with a single row. Engine hook: `minSplit`.
 
 ### Fixed
 

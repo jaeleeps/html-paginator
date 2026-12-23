@@ -71,4 +71,22 @@ test.describe('context-dependent layout', () => {
     });
     expect(scoped).toEqual({ height: '50px', container: 'hp-pages scoped' });
   });
+
+  test('keeps at least data-min-rows rows at a table split and repeats its caption', async ({ page }) => {
+    await openPaginated(page, 'e2e/fixtures/context.html');
+    const pages = await inspectPages(page);
+    const fill = pages.find((p) => p.text.includes('TABLE-FILL'))!;
+    expect(fill.text).not.toContain('TABLE-HEADING');
+    const parts = pages.filter((p) => /T\d\d/.test(p.text));
+    expect(parts.length).toBe(2);
+    expect(parts[0]!.text).toContain('TABLE-HEADING');
+    for (const p of parts) {
+      expect(p.captions, `page ${p.page}`).toBe(1);
+      expect(p.theads, `page ${p.page}`).toBe(1);
+      expect(p.overflowPx).toBeLessThanOrEqual(1);
+    }
+    const last = parts[1]!.text.match(/T\d\d/g)!;
+    expect(last.length).toBeGreaterThanOrEqual(2);
+    expect(last[last.length - 1]).toBe('T20');
+  });
 });

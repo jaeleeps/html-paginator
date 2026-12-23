@@ -67,6 +67,12 @@ describe('parseDeclarativeConfig', () => {
     expect(parseDeclarativeConfig(document)!.page).toEqual({ size: 'a4', orientation: 'landscape' });
   });
 
+  it('parses table options', () => {
+    document.body.innerHTML =
+      '<div data-hp-content data-hp-repeat-table-caption data-hp-min-table-rows="2"><p>a</p></div>';
+    expect(parseDeclarativeConfig(document)).toMatchObject({ repeatTableCaption: true, minTableRows: 2 });
+  });
+
   it('parses data-hp-class and data-hp-pages-class', () => {
     document.body.innerHTML =
       '<template data-hp-config data-hp-class="la" data-hp-pages-class="report"><div data-hp-page="first" data-hp-class="la cover"></div></template><div data-hp-content><p>a</p></div>';

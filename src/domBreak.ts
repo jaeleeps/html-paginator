@@ -240,6 +240,31 @@ export function domChildren(el: HTMLElement): HTMLElement[] {
 }
 
 /**
+ * `data-min-rows="N"` on a table: a split leaves at least N rows on each
+ * page (default: the `minTableRows` option, else 1). `="N M"` sets the
+ * rows before and after the split apart.
+ */
+export const MIN_ROWS_ATTRIBUTE = 'data-min-rows';
+
+/**
+ * `data-repeat-caption` on a table: its <caption> repeats on continuation
+ * pages (`="false"` opts out of the `repeatTableCaption` default). Style
+ * the repeat with `table[data-hp-continued] > caption`.
+ */
+export const REPEAT_CAPTION_ATTRIBUTE = 'data-repeat-caption';
+
+function minRows(el: HTMLElement, options: DomWrapOptions): { head: number; tail: number } | undefined {
+  if (!(el instanceof HTMLTableElement)) return undefined;
+  const own = el.getAttribute(MIN_ROWS_ATTRIBUTE);
+  const [head, tail = head] = (own ?? String(options.minTableRows ?? 1)).trim().split(/\s+/).map(Number);
+  if (!Number.isInteger(head) || !Number.isInteger(tail) || head! < 1 || tail! < 1) {
+    console.warn(`html-paginator: invalid ${MIN_ROWS_ATTRIBUTE}="${own}" (expected "N" or "N M", N >= 1), ignored`, el);
+    return undefined;
+  }
+  return head === 1 && tail === 1 ? undefined : { head: head!, tail: tail! };
+}
+
+/**
  * Per-table "Repeat as header row" (Word): `data-repeat-head` repeats the
  * table's <thead> on continuation pages, `="false"` opts out of the
  * `repeatTableHead` default.
@@ -252,9 +277,19 @@ function repeatsHead(table: HTMLTableElement, options: DomWrapOptions): boolean 
   return options.repeatTableHead === true;
 }
 
+function repeatsCaption(table: HTMLTableElement, options: DomWrapOptions): boolean {
+  const own = table.getAttribute(REPEAT_CAPTION_ATTRIBUTE);
+  if (own !== null) return own !== 'false';
+  return options.repeatTableCaption === true;
+}
+
 export interface DomWrapOptions {
   /** Repeat <thead> on table continuation fragments. Default: false. */
   repeatTableHead?: boolean;
+  /** Repeat <caption> on table continuation fragments. Default: false. */
+  repeatTableCaption?: boolean;
+  /** Least rows of a split table on each page. Default: 1. */
+  minTableRows?: number;
 }
 
 /**
@@ -263,7 +298,8 @@ export interface DomWrapOptions {
  * The wrapper is a shallow clone (same tag + attributes, so CSS still
  * applies). Continuation fragments get `data-hp-continued`.
  *
- * Tables are reassembled properly: caption on the first fragment; colgroups
+ * Tables are reassembled properly: caption on the first fragment (and on
+ * continuations with `repeatTableCaption` or `data-repeat-caption`); colgroups
  * on every fragment; <thead> on the first (and on continuations when
  * `repeatTableHead` or the table's `data-repeat-head` says so); rows go
  * into a fresh <tbody>; <tfoot> goes on the fragment holding the last row.
@@ -282,7 +318,7 @@ export function domWrap(
   if (el instanceof HTMLTableElement) {
     const table = clone as HTMLTableElement;
     const includeChrome = !info.continuation || repeatsHead(el, options);
-    if (el.caption && !info.continuation) {
+    if (el.caption && (!info.continuation || repeatsCaption(el, options))) {
       table.appendChild(el.caption.cloneNode(true));
     }
     // Column definitions apply to every fragment.
@@ -313,6 +349,7 @@ export function createDomBreaker(options: DomWrapOptions = {}): {
   pageBreakBefore: (el: HTMLElement) => boolean;
   keepWithNext: (el: HTMLElement) => boolean;
   section: (el: HTMLElement) => string | undefined;
+  minSplit: (el: HTMLElement) => { head: number; tail: number } | undefined;
 } {
   return {
     breakBehavior: getBreakBehavior,
@@ -321,5 +358,6 @@ export function createDomBreaker(options: DomWrapOptions = {}): {
     pageBreakBefore: hasPageBreakBefore,
     keepWithNext: hasKeepWithNext,
     section: getSection,
+    minSplit: (el) => minRows(el, options),
   };
 }

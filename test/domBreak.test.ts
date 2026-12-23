@@ -151,6 +151,29 @@ describe('domWrap', () => {
     expect(frag.tBodies[0]?.rows).toHaveLength(1);
   });
 
+  it('repeats the caption on continuations with repeatTableCaption or data-repeat-caption', () => {
+    const caption = (markup: string, options = {}) => {
+      const table = html(markup);
+      const rows = domChildren(table);
+      return (domWrap(table, [rows[1]!], { continuation: true }, options) as HTMLTableElement).caption?.textContent;
+    };
+    expect(caption(tableMarkup, { repeatTableCaption: true })).toBe('Cap');
+    expect(caption(tableMarkup.replace('<table>', '<table data-repeat-caption>'))).toBe('Cap');
+    expect(caption(tableMarkup.replace('<table>', '<table data-repeat-caption="false">'), { repeatTableCaption: true })).toBeUndefined();
+  });
+
+  it('reads the least rows per page of a split table', () => {
+    const min = (attr: string, options = {}) => createDomBreaker(options).minSplit(html(`<table ${attr}></table>`));
+    expect(min('')).toBeUndefined();
+    expect(min('', { minTableRows: 2 })).toEqual({ head: 2, tail: 2 });
+    expect(min('data-min-rows="3"')).toEqual({ head: 3, tail: 3 });
+    expect(min('data-min-rows="2 1"', { minTableRows: 4 })).toEqual({ head: 2, tail: 1 });
+    expect(createDomBreaker({ minTableRows: 2 }).minSplit(html('<div></div>'))).toBeUndefined();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(min('data-min-rows="0"')).toBeUndefined();
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
   const footMarkup = `
     <table>
       <thead><tr><th>h</th></tr></thead>
