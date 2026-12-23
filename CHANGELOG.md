@@ -4,6 +4,10 @@ All notable changes to html-paginator. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- **Overflow reporting.** `paginate()` returns `overflows`, listing content that runs past the bottom of a page as `{ page, element, clipped }`: an unsplittable block taller than a page, or content that renders taller than it was measured (each rendered page is checked). Such pages get `data-hp-overflow`. The print handle's `run()` and `runWhenReady()` now return the result too, so a headless PDF pipeline can fail instead of shipping clipped pages.
+
 ### Fixed
 
 - Flex and grid rows of side-by-side columns are kept together (as `data-break="avoid"`) instead of splitting between columns, which put one column on the next page. Flex columns and one-column grids still split; `data-break="auto"` opts a row out.

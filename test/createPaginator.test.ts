@@ -5,6 +5,7 @@ import type {
   HeaderFooterTemplate,
   MeasureAdapter,
   PageContext,
+  PageOverflow,
   PaginateResult,
   Paginator,
   PaginatorConfig,
@@ -36,6 +37,23 @@ afterEach(() => {
 });
 
 describe('createPaginator', () => {
+  it('reports items taller than a page as overflows and marks their pages', () => {
+    const source = mountSource(
+      '<div id="a" data-h="20"></div><div id="big" data-h="90" data-break="avoid"></div><div id="cut" data-h="90" data-break="clip"></div>',
+    );
+    const { pages, overflows } = createPaginator({ source, measurer: stubMeasurer(60) }).paginate();
+    expect(overflows.map((o) => ({ page: o.page, id: o.element.id, clipped: o.clipped }))).toEqual([
+      { page: 2, id: 'big', clipped: false },
+      { page: 3, id: 'cut', clipped: true },
+    ]);
+    expect(pages.map((p) => p.hasAttribute('data-hp-overflow'))).toEqual([false, true, true]);
+  });
+
+  it('reports no overflows when everything fits', () => {
+    const source = mountSource('<div data-h="20"></div><div data-h="50"></div>');
+    expect(createPaginator({ source, measurer: stubMeasurer(60) }).paginate().overflows).toEqual([]);
+  });
+
   it('passes the measurer the items already on the page, in order', () => {
     const source = mountSource(
       '<div id="a" data-h="20"></div><div id="b" data-h="20"></div><div id="c" data-h="30"></div>',
@@ -654,6 +672,7 @@ describe('typing', () => {
     expectTypeOf<PaginateResult>().toEqualTypeOf<{
       pages: HTMLElement[];
       totalPages: number;
+      overflows: PageOverflow[];
     }>();
   });
 });

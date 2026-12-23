@@ -97,7 +97,11 @@ const page = await browser.newPage();
 await page.goto(url);
 
 // Trigger pagination (declarative auto entry exposes this on window)
-await page.evaluate(() => window.htmlPaginator.runWhenReady());
+const overflowing = await page.evaluate(async () => {
+  const result = await window.htmlPaginator.runWhenReady();
+  return result.overflows.map((o) => o.page);
+});
+if (overflowing.length > 0) throw new Error(`content overflows pages ${overflowing}`);
 
 await page.pdf({
   path: 'output.pdf',
@@ -737,14 +741,21 @@ Create a paginator instance.
 | `splitParagraphs` | `boolean` | `true` | Split paragraphs between lines (widow/orphan control via CSS `orphans`/`widows`) |
 | `keepHeadingsWithNext` | `boolean` | `true` | Headings keep with the next element |
 | `injectStyles` | `boolean` | `true` | Inject built-in print/screen stylesheet |
-| `measurer` | `MeasureAdapter` | DOM layout | Custom measurement adapter: `measure(el, page?)` (outer height of `el` on that page), `pageHeight(page)` (available body height), optional `layout(el, page, fn)` (run `fn` while `el` is laid out on that page; needed for paragraph splitting), optional `dispose()` |
+| `measurer` | `MeasureAdapter` | DOM layout | Custom measurement adapter: `measure(el, page?, preceding?)` (outer height of `el` on that page, after the `preceding` items already on it), `pageHeight(page)` (available body height), optional `layout(el, page, fn)` (run `fn` while `el` is laid out on that page; needed for paragraph splitting), optional `dispose()` |
 
 **`Paginator`**
 
 | Method | Returns | Description |
 |--------|---------|-------------|
-| `paginate()` | `{ pages, totalPages }` | Distribute and render pages |
-| `paginateWhenReady(options?)` | `Promise<{ pages, totalPages }>` | Wait for images and web fonts (`{ timeout }`), then paginate |
+| `paginate()` | `{ pages, totalPages, overflows }` | Distribute and render pages |
+| `paginateWhenReady(options?)` | `Promise<{ pages, totalPages, overflows }>` | Wait for images and web fonts (`{ timeout }`), then paginate |
+
+**Overflow.** `overflows` lists content that runs past the bottom of a page, as `{ page, element, clipped }`. It covers an unsplittable block (`avoid`, `clip`, an image, a side-by-side row) taller than a page, and content that renders taller than it was measured. Each rendered page is checked. Such pages also get `data-hp-overflow`. The list is empty when everything fits, so a PDF pipeline can fail rather than ship clipped pages:
+
+```js
+const { overflows } = paginator.paginate();
+if (overflows.length > 0) throw new Error(`overflow on pages ${overflows.map((o) => o.page).join(', ')}`);
+```
 | `reset()` | `void` | Remove pages and restore original content |
 | `getConfig()` | `PaginatorConfig` | Current resolved configuration |
 
@@ -758,8 +769,8 @@ Bind pagination to the print lifecycle. Returns a handle:
 
 | Method | Description |
 |--------|-------------|
-| `run()` | Paginate now (what `beforeprint` triggers) |
-| `runWhenReady(options?)` | Wait for images and web fonts, then paginate (returns a promise; use before headless `page.pdf()`) |
+| `run()` | Paginate now (what `beforeprint` triggers); returns the `paginate()` result, or `null` without `data-hp-content` |
+| `runWhenReady(options?)` | Wait for images and web fonts, then paginate (returns a promise of the result; use before headless `page.pdf()`) |
 | `reset()` | Restore original content (what `afterprint` triggers) |
 | `unbind()` | Remove the print event listeners |
 
@@ -837,7 +848,7 @@ The pipeline has two passes. Distribution, steps 1 to 3, follows this flowchart:
    - **Splittable** (`data-break="auto"` with children): `splitToFit` recursively splits the container at child boundaries. The head fragment stays on the current page; the tail is re-queued for the next page. Tables split at row level with optional `<thead>` repetition. If no children fit an empty page, `forceSplit` takes the first (deepest splittable) child so pagination can continue.
    - **Table rows**: cut across all cells at one line, with per-cell `orphans`/`widows`.
    - **Paragraphs** (`auto` elements holding inline text): split between lines. Line boxes are found in the real layout, and the largest head within `orphans`/`widows` that fits stays on the page.
-   - **Atomic** (`avoid`, `clip`, or leaf): the item is placed alone on a new page. If it exceeds the page height, it overflows in place (`overflows: true`). For `clip` items, `overflow: hidden` is applied to the page body.
+   - **Atomic** (`avoid`, `clip`, or leaf): the item is placed alone on a new page. If it exceeds the page height, it overflows in place and is reported in the result's `overflows`. For `clip` items, `overflow: hidden` is applied to the page body.
    - **Footnotes** travel with their reference: a page's note area is part of its height, and a long last note may split onto the next page.
 
 4. **Sheets** -- The engine's "pages" are columns: the sheet planner lays them out as the columns of regions on physical pages. A continuous section break starts a new region below the previous one, whose columns are first balanced (a search for the shortest column height that fits, laying out copies of the items).

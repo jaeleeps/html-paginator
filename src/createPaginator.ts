@@ -1,4 +1,4 @@
-import type { MeasureAdapter, PaginateResult, Paginator, PaginatorConfig } from './types';
+import type { MeasureAdapter, PageOverflow, PaginateResult, Paginator, PaginatorConfig } from './types';
 import { buildPages } from './buildPages';
 import { distribute } from './distribute';
 import type { DistributedPage, FragmentInfo } from './distribute';
@@ -59,6 +59,20 @@ function warnUnknownSections(
       `html-paginator: ${SECTION_ATTRIBUTE}="${name}" has no matching sections entry; it starts a section with the default layout`,
     );
   }
+}
+
+/** Marks a rendered page whose content overflows its body. */
+export const OVERFLOW_ATTRIBUTE = 'data-hp-overflow';
+
+/**
+ * The item of `body` that runs past its bottom, if one does. The body is a
+ * shrinkable flex item, so content taller than the page overflows it (a
+ * pixel of rounding is allowed).
+ */
+function overflowingItem(body: HTMLElement, items: readonly HTMLElement[], flagged: boolean): HTMLElement | undefined {
+  const bottom = body.getBoundingClientRect().bottom + 1;
+  if (!flagged && body.scrollHeight <= body.clientHeight + 1) return undefined;
+  return items.find((item) => item.getBoundingClientRect().bottom > bottom) ?? items[items.length - 1];
 }
 
 const sameLabels = (a: ReadonlyMap<string, string>, b: ReadonlyMap<string, string> | undefined): boolean =>
@@ -346,7 +360,20 @@ export function createPaginator(config: PaginatorConfig): Paginator {
       distributed.forEach((dist, index) => sheets[dist.page - 1]?.bodies.push(built.bodies[index]!));
       if (sheets.some((sheet) => sheet.options)) numberLines(sheets);
 
-      return { pages: built.pages, totalPages: built.pages.length, indexLabels: marks };
+      // Content past the bottom of a page: placed although it did not fit
+      // (`overflows`), or found in the rendered page.
+      const overflows: PageOverflow[] = [];
+      distributed.forEach((dist, index) => {
+        const body = built.bodies[index];
+        const element = body && overflowingItem(body, dist.items, dist.overflows);
+        if (!element) return;
+        const page = dist.page;
+        if (overflows.some((o) => o.page === page && o.element === element)) return;
+        overflows.push({ page, element, clipped: body.style.overflow === 'hidden' });
+        built.pages[page - 1]?.setAttribute(OVERFLOW_ATTRIBUTE, '');
+      });
+
+      return { pages: built.pages, totalPages: built.pages.length, overflows, indexLabels: marks };
     } finally {
       if (!resolved.measurer) measurer.dispose?.();
     }

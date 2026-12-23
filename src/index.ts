@@ -5,7 +5,7 @@
 
 import { version } from '../package.json';
 
-export { createPaginator, DEFAULT_PAGE_SIZE } from './createPaginator';
+export { createPaginator, DEFAULT_PAGE_SIZE, OVERFLOW_ATTRIBUTE } from './createPaginator';
 export { distribute } from './distribute';
 export type {
   DistributeOptions,
@@ -122,6 +122,7 @@ export type {
   PageDimensions,
   PageNumberFormat,
   PageNumbering,
+  PageOverflow,
   PageSizePreset,
   SectionConfig,
   PaginateResult,
