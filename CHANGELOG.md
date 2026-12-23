@@ -10,6 +10,8 @@ All notable changes to html-paginator. The format follows [Keep a Changelog](htt
 - **Page classes.** `className` in any page layer (default, first, odd/even, override, section) adds classes to its pages, and pages carry their section name as `data-page-section`. `pagesClass` adds classes to the pages container, so CSS scoped to the source's classes (`.report p`) keeps applying to the pages. Both are on the measuring probe as well. Declaratively: `data-hp-class`, `data-hp-pages-class`.
 - **Table captions on continuation pages:** `repeatTableCaption`, or `data-repeat-caption` per table. Style the repeats with `table[data-hp-continued] > caption`.
 - **Least rows at a table split:** `minTableRows`, or `data-min-rows="N"` (or `"N M"`) per table, so a header is never left at the foot of a page with a single row. Engine hook: `minSplit`.
+- `html-paginator/auto/global`: the auto entry as a classic script (`dist/auto.global.js`), for HTML injected with Puppeteer's `page.setContent`. The README documents it, and that the `html-paginator/global` bundle's `window.htmlPaginator` is the API namespace (`htmlPaginator.bindPrintPagination().runWhenReady()`), not the print handle.
+- `repository`, `homepage` and `bugs` in package.json.
 
 ### Fixed
 
