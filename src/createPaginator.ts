@@ -175,7 +175,11 @@ export function createPaginator(config: PaginatorConfig): Paginator {
     const measured = new WeakSet<HTMLElement>();
 
     // Engine pages are the columns of regions on sheets (see sheets.ts).
-    const breaker = createDomBreaker({ repeatTableHead: resolved.repeatTableHead });
+    const breaker = createDomBreaker({
+      repeatTableHead: resolved.repeatTableHead,
+      repeatTableCaption: resolved.repeatTableCaption,
+      minTableRows: resolved.minTableRows,
+    });
     const setColumns = measurer.columns?.bind(measurer);
     /** Measure for `region` from now on: its sheet, at its column width. */
     const useRegion = (region: SheetRegion<HTMLElement>): number => {

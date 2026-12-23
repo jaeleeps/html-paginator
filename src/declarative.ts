@@ -62,7 +62,9 @@ import { createPaginator } from './createPaginator';
  * - `data-hp-page-start` / `data-hp-page-format` set page numbering
  *   (e.g. `data-hp-page-start="0"`, `data-hp-page-format="lower-roman"`);
  *   `data-hp-page-chapter="1"` (+ `-separator`) prefixes the chapter number.
- * - `data-hp-repeat-table-head` (boolean attribute) enables repeatTableHead.
+ * - `data-hp-repeat-table-head` (boolean attribute) enables repeatTableHead,
+ *   `data-hp-repeat-table-caption` repeatTableCaption, and
+ *   `data-hp-min-table-rows="2"` sets minTableRows.
  * - `data-hp-class` adds classes to pages (or a page group's / section's
  *   pages); `data-hp-pages-class` to the pages container.
  * - `data-hp-footnote-restart` / `-format` / `-position` and `data-hp-endnote-location` /
@@ -101,6 +103,8 @@ export const DECLARATIVE_ATTRIBUTES = {
   lineNumbersCountBy: 'data-hp-line-numbers-count-by',
   lineNumbersDistance: 'data-hp-line-numbers-distance',
   repeatTableHead: 'data-hp-repeat-table-head',
+  repeatTableCaption: 'data-hp-repeat-table-caption',
+  minTableRows: 'data-hp-min-table-rows',
   pageStart: 'data-hp-page-start',
   pageFormat: 'data-hp-page-format',
   pageChapter: 'data-hp-page-chapter',
@@ -319,6 +323,15 @@ export function parseDeclarativeConfig(doc: Document): PaginatorConfig | null {
 
   if (configEl?.hasAttribute(A.repeatTableHead) || content.hasAttribute(A.repeatTableHead)) {
     config.repeatTableHead = true;
+  }
+  if (configEl?.hasAttribute(A.repeatTableCaption) || content.hasAttribute(A.repeatTableCaption)) {
+    config.repeatTableCaption = true;
+  }
+  const minRows = configEl?.getAttribute(A.minTableRows) ?? content.getAttribute(A.minTableRows);
+  if (minRows != null) {
+    const n = Number(minRows.trim());
+    if (Number.isInteger(n) && n >= 1) config.minTableRows = n;
+    else console.warn(`html-paginator: invalid ${A.minTableRows}="${minRows}", ignored`, configEl ?? content);
   }
 
   const numbering = parseNumbering(configEl, content);

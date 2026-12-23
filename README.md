@@ -718,7 +718,7 @@ Word's XE and INDEX fields. Mark terms where they are discussed with `data-hp-in
 
 ## Table splitting
 
-Tables with `data-break="auto"` split at row boundaries. The `<caption>` stays on the first fragment and `<tfoot>` goes on the fragment holding the last row (its height counts toward that page). Use `repeatTableHead` to repeat `<thead>` on continuation pages:
+Tables with `data-break="auto"` split at row boundaries. The `<caption>` stays on the first fragment (see below to repeat it) and `<tfoot>` goes on the fragment holding the last row (its height counts toward that page). Use `repeatTableHead` to repeat `<thead>` on continuation pages:
 
 ```js
 createPaginator({ source: '#content', repeatTableHead: true });
@@ -727,6 +727,16 @@ createPaginator({ source: '#content', repeatTableHead: true });
 Or declaratively: add `data-hp-repeat-table-head` on `<template data-hp-config>` or `<div data-hp-content>`.
 
 Per table, like Word's "Repeat as header row": `<table data-repeat-head>` repeats its `<thead>` on every page even when `repeatTableHead` is off, and `<table data-repeat-head="false">` never repeats it.
+
+Only a real `<thead>` repeats. A header written as a plain `<tr>` of `<th>` cells in the body is an ordinary row: it stays on the first page, and the next page's first row takes styles such as `tr:first-child`. Put header rows in `<thead>`.
+
+**Repeat the caption** with `repeatTableCaption: true`, or per table with `<table data-repeat-caption>` (`="false"` opts out). That is useful when the caption is a section title such as "Terms & Definitions". Mark the repeats with CSS:
+
+```css
+table[data-hp-continued] > caption::after { content: ' (continued)'; }
+```
+
+**Least rows per page.** `minTableRows: 2`, or `<table data-min-rows="2">`, keeps at least two rows of a split table on each page, so a repeated header is never left at the foot of a page with a single row. The table, and a heading kept with it, moves on instead. `data-min-rows="2 1"` sets the rows before and after the split separately. On an empty page the table splits wherever it must rather than overflow. When the split falls inside a row (a row breaking across pages), the minimum does not apply; keep such rows whole with `data-break="avoid"` if it matters. Declaratively: `data-hp-repeat-table-caption` and `data-hp-min-table-rows="2"`.
 
 **Columns stay aligned across pages.** Each fragment of a split table is a separate table, so under auto layout each would size its own columns. When a table is first measured, its auto-layout column widths are frozen: a `<colgroup>` with percentage widths and `table-layout: fixed` (the table gets `data-hp-cols`). Tables that already declare `<colgroup>`/`<col>` keep the author's columns, which are now copied to every fragment.
 
@@ -758,6 +768,8 @@ Create a paginator instance.
 | `page` | `PageConfig` | letter, no margin | Default page definition |
 | `pageOverrides` | `Record<number, PageConfig>` | `{}` | Per-page overrides (1-based) |
 | `repeatTableHead` | `boolean` | `false` | Repeat `<thead>` on table continuation pages |
+| `repeatTableCaption` | `boolean` | `false` | Repeat `<caption>` on table continuation pages |
+| `minTableRows` | `number` | `1` | Least rows of a split table on each page |
 | `endnotes` | `{ format?, location?, restart? }` | lower-roman, end of document | Endnote number format; `location` `'document'` or `'section'`; `restart` `'continuous'` or `'section'` |
 | `footnotes` | `{ restart?, format?, position?, continuationNotice? }` | continuous, decimal, bottom of page | Footnote numbering: restart `'continuous'`, `'section'` or `'page'`; number format; `position` `'page'` or `'beneath-text'`; continuation notice text |
 | `splitTableRows` | `boolean` | `true` | Let rows break across pages (cells split between lines) |
@@ -814,6 +826,8 @@ Side-effect import that calls `bindPrintPagination()` and exposes the handle as 
 | `data-hp-size` | config or content | Page size preset or `"<width> <height>"` |
 | `data-hp-margin` | config, content, or page group | CSS margin shorthand |
 | `data-hp-repeat-table-head` | config or content | Repeat `<thead>` on split tables |
+| `data-hp-repeat-table-caption` | config or content | Repeat `<caption>` on split tables |
+| `data-hp-min-table-rows` | config or content | Least rows of a split table on each page |
 | `data-hp-page-start` | config or content | Number shown on the first page (default `1`) |
 | `data-hp-page-format` | config or content | `decimal`, `lower-roman`, `upper-roman`, `lower-alpha`, `upper-alpha` |
 | `data-break` | content elements | Break behavior: `auto`, `avoid`, or `clip` |

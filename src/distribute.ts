@@ -75,6 +75,13 @@ export interface DistributeOptions<T, S = string> {
    */
   blankPageBefore?: (section: S, page: number) => boolean;
   /**
+   * Least children of a split container on each side of the split (e.g. a
+   * table's rows), or undefined for no limit. A head with fewer children
+   * moves on whole (unless the page is empty: then any split is better than
+   * overflowing); rows move from the head to make a tail long enough.
+   */
+  minSplit?: (item: T) => { head: number; tail: number } | undefined;
+  /**
    * Split an `'auto'` item that has no children (e.g. a paragraph) inside
    * itself, the way Word splits a paragraph between lines. `fits` tells
    * whether a candidate head fits the space left on `page`. Returns the
@@ -300,6 +307,18 @@ export function distribute<T, S = string>(
       const keepAtLeast = target && movesOn(target) ? 0 : 1;
       while (headKids.length > keepAtLeast && keeps(headKids[headKids.length - 1] as T)) {
         tailKids.unshift(headKids.pop() as T);
+      }
+    }
+
+    // Least children on each side of the split (whole ones only: a child
+    // split in two is left as it is).
+    const min = forced || tailKids.length === 0 ? undefined : options.minSplit?.(item);
+    if (min && !headEndsWithFragment) {
+      while (tailKids.length < min.tail && headKids.length > min.head) tailKids.unshift(headKids.pop() as T);
+      const target = pages[page - 1];
+      if (headKids.length < min.head && target && movesOn(target)) {
+        tailKids = [...headKids, ...tailKids];
+        headKids.length = 0;
       }
     }
 

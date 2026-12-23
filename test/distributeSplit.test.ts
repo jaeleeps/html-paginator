@@ -477,3 +477,54 @@ describe('distribute with sections', () => {
     ]);
   });
 });
+
+describe('distribute: minSplit', () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `r${i + 1}`, h: 10 }));
+  const runMin = (items: Item[], pageHeight: number, min = { head: 2, tail: 2 }) =>
+    distribute<Item>({
+      items,
+      measure,
+      pageHeight: () => pageHeight,
+      breakBehavior: (i) => i.behavior ?? (i.kids ? 'auto' : 'avoid'),
+      children: (i) => i.kids ?? [],
+      wrap: (i, kids, info) => ({ ...i, kids, continuation: info.continuation }),
+      keepWithNext: (i) => i.keep === true,
+      minSplit: (i) => (i.name === 'table' ? min : undefined),
+    });
+  const names = (pages: ReturnType<typeof runMin>) =>
+    pages.map((p) => p.items.flatMap(function flat(i: Item): string[] {
+      return i.kids ? i.kids.flatMap(flat) : [i.name ?? String(i.h)];
+    }));
+
+  it('moves the table on when fewer than head rows would stay', () => {
+    // 45 used, 15 left: one row fits, the minimum is 2.
+    const pages = runMin([{ name: 'fill', h: 45 }, { name: 'table', kids: rows(4) }], 60);
+    expect(names(pages)).toEqual([['fill'], ['r1', 'r2', 'r3', 'r4']]);
+  });
+
+  it('takes a kept heading along when the table moves on', () => {
+    const pages = runMin(
+      [{ name: 'fill', h: 30 }, { name: 'heading', h: 15, keep: true }, { name: 'table', kids: rows(4) }],
+      60,
+    );
+    expect(names(pages)).toEqual([['fill'], ['heading', 'r1', 'r2', 'r3', 'r4']]);
+  });
+
+  it('moves rows from the head so the tail has at least tail rows', () => {
+    // 5 of 6 rows fit; the tail needs 2, so 4 stay.
+    const pages = runMin([{ name: 'fill', h: 10 }, { name: 'table', kids: rows(6) }], 60);
+    expect(names(pages)).toEqual([['fill', 'r1', 'r2', 'r3', 'r4'], ['r5', 'r6']]);
+  });
+
+  it('splits anyway on an empty page rather than overflow', () => {
+    // Only one row fits a page: the minimum cannot hold.
+    const pages = runMin([{ name: 'table', kids: rows(3) }], 15);
+    expect(names(pages)).toEqual([['r1'], ['r2'], ['r3']]);
+    expect(pages.some((p) => p.overflows)).toBe(false);
+  });
+
+  it('applies only to the containers it names', () => {
+    const pages = runMin([{ name: 'fill', h: 45 }, { name: 'div', kids: rows(4) }], 60);
+    expect(names(pages)).toEqual([['fill', 'r1'], ['r2', 'r3', 'r4']]);
+  });
+});

@@ -9,6 +9,9 @@
   D. classes from the source scope: p styled by .scoped p (pagesClass)
   E. a one-column grid and a flex column (100px and 300px children) after
      an 800px filler: split between their children
+  F. after an 800px filler, a 30px heading and a table (20px caption, 30px
+     header, 20 x 50px rows, data-min-rows="2"): one row would fit, so the
+     heading and table move on; the caption repeats (data-repeat-caption)
 -->
 <html>
 <head>
@@ -28,6 +31,12 @@
   .column { display: flex; flex-direction: column; }
   .stack > div, .column > div { height: 300px; background: #eef; }
   .stack > div:first-child, .column > div:first-child { height: 100px; }
+  h3 { height: 30px; margin: 0; line-height: 30px; }
+  table { width: 100%; border-collapse: collapse; }
+  caption { height: 20px; line-height: 20px; padding: 0; }
+  th, td { padding: 0; border: 0; }
+  thead tr { height: 30px; }
+  tbody tr { height: 50px; }
 </style>
 </head>
 <body>
@@ -43,6 +52,13 @@
   <div class="stack"><div>GRID-A</div><div>GRID-B</div></div>
   <div class="fill" data-break-before="page">COLUMN-FILL</div>
   <div class="column"><div>COLUMN-A</div><div>COLUMN-B</div></div>
+  <div class="fill" data-break-before="page">TABLE-FILL</div>
+  <h3>TABLE-HEADING</h3>
+  <table data-min-rows="2" data-repeat-caption data-repeat-head>
+    <caption>TERMS</caption>
+    <thead><tr><th>HEAD</th></tr></thead>
+    <tbody><tr><td>T01</td></tr><tr><td>T02</td></tr><tr><td>T03</td></tr><tr><td>T04</td></tr><tr><td>T05</td></tr><tr><td>T06</td></tr><tr><td>T07</td></tr><tr><td>T08</td></tr><tr><td>T09</td></tr><tr><td>T10</td></tr><tr><td>T11</td></tr><tr><td>T12</td></tr><tr><td>T13</td></tr><tr><td>T14</td></tr><tr><td>T15</td></tr><tr><td>T16</td></tr><tr><td>T17</td></tr><tr><td>T18</td></tr><tr><td>T19</td></tr><tr><td>T20</td></tr></tbody>
+  </table>
 </div>
 <script src="/dist/index.global.js"></script>
 <script>

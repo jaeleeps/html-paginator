@@ -305,6 +305,17 @@ export interface PaginatorConfig {
   /** Repeat <thead> on table continuation pages. Default: false. */
   repeatTableHead?: boolean;
   /**
+   * Repeat <caption> on table continuation pages (per table:
+   * `data-repeat-caption`). Default: false.
+   */
+  repeatTableCaption?: boolean;
+  /**
+   * Least rows of a split table on each page, so a repeated header is never
+   * left with a single row (per table: `data-min-rows="N"` or `"N M"` for
+   * before and after the split). Default: 1.
+   */
+  minTableRows?: number;
+  /**
    * Inject the built-in page/print stylesheet into the document.
    * Default: true. Disable to ship your own CSS.
    */
