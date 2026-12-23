@@ -157,6 +157,7 @@ Add `data-break` to content elements to control how they split across pages:
 - Paragraphs (elements holding text, e.g. `<p>Hello <b>world</b></p>`) split between lines, like Word. See [Paragraph splitting](#paragraph-splitting).
 - Other leaf elements (no child elements, no text, e.g. images) are atomic and never split.
 - CSS `break-inside: avoid` (or legacy `page-break-inside: avoid`) works like `data-break="avoid"`, unless the element sets `data-break` itself.
+- Flex and grid containers that lay their children out side by side (a row of columns: two children share a line) are kept together, as if `data-break="avoid"`, so one column never lands on the next page without the other. Grids of one column and flex columns stack their children and still split between them. Set `data-break="auto"` on a row to split it at child boundaries anyway.
 - Loose text placed directly in the content wrapper is wrapped in a `<div>` and paginated like any other block.
 - Elements without `data-break` default to `auto` (splittable at child boundaries).
 
