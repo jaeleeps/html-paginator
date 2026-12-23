@@ -40,7 +40,7 @@ npm install html-paginator
 Define page config in a `<template>` and mark the content wrapper. Pagination triggers automatically on print (Cmd+P / Ctrl+P) and reverts when the print dialog closes.
 
 ```html
-<script type="module" src="html-paginator/auto"></script>
+<script type="module" src="html-paginator/auto"></script>  <!-- via a bundler or import map -->
 
 <template data-hp-config data-hp-size="letter" data-hp-margin="0.6in">
   <div data-hp-header>Report — Page {{page}} of {{totalPages}}</div>
@@ -112,6 +112,26 @@ await browser.close();
 ```
 
 For the JS API, call `paginator.paginate()` directly (pagination is synchronous), or `await paginator.paginateWhenReady()`.
+
+### HTML injected with `setContent`
+
+A page loaded with `page.setContent(html)` has no URL to resolve `html-paginator/auto` from, so add a bundle as a classic script instead. Two bundles are shipped, and each sets `window.htmlPaginator` to something different:
+
+| Bundle | `window.htmlPaginator` is | Paginate with |
+|--------|---------------------------|---------------|
+| `html-paginator/auto/global` (`dist/auto.global.js`) | the print handle, as with `html-paginator/auto` | `htmlPaginator.runWhenReady()` |
+| `html-paginator/global` (`dist/index.global.js`) | the whole API (`createPaginator`, ...) | `htmlPaginator.bindPrintPagination().runWhenReady()`, or `htmlPaginator.createPaginator({...}).paginateWhenReady()` |
+
+```js
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+
+await page.setContent(html, { waitUntil: 'load' });
+await page.addScriptTag({ path: require.resolve('html-paginator/auto/global') });
+const { overflows } = await page.evaluate(() => window.htmlPaginator.runWhenReady());
+```
+
+Load only one of the two, because the second would replace the first's `window.htmlPaginator`.
 
 ### Images and web fonts
 
@@ -812,7 +832,7 @@ Bind pagination to the print lifecycle. Returns a handle:
 
 ### `html-paginator/auto`
 
-Side-effect import that calls `bindPrintPagination()` and exposes the handle as `window.htmlPaginator`. Use with declarative markup for zero-config pagination on print.
+Side-effect import that calls `bindPrintPagination()` and exposes the handle as `window.htmlPaginator`. Use with declarative markup for zero-config pagination on print. `html-paginator/auto/global` is the same as a classic script (see [HTML injected with `setContent`](#html-injected-with-setcontent)); `html-paginator/global` is the whole API as `window.htmlPaginator`.
 
 ## Declarative attributes
 
