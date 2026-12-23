@@ -310,6 +310,25 @@ describe('markBreakHints', () => {
     expect(['a', 'b', 'c', 'd'].map(behavior)).toEqual(['avoid', 'avoid', 'clip', null]);
   });
 
+  it('keeps flex and grid containers with children side by side together', () => {
+    // jsdom has no layout: children's boxes come from data-box="top left".
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const [top = 0, left = 0] = (this.getAttribute('data-box') ?? '').split(' ').map(Number);
+      return { top, left, bottom: top + 100, right: left + 100, width: 100, height: 100 } as DOMRect;
+    });
+    const copy = marked(
+      [
+        '<div id="row" style="display: flex"><div data-box="0 0"></div><div data-box="0 100"></div></div>',
+        '<div id="grid" style="display: grid"><div data-box="0 0"></div><div data-box="0 100"></div></div>',
+        '<div id="stack" style="display: grid"><div data-box="0 0"></div><div data-box="100 0"></div></div>',
+        '<div id="block"><div data-box="0 0"></div><div data-box="0 100"></div></div>',
+        '<div id="own" data-break="auto" style="display: flex"><div data-box="0 0"></div><div data-box="0 100"></div></div>',
+      ].join(''),
+    );
+    const behavior = (id: string) => copy.querySelector(`#${id}`)?.getAttribute(BREAK_ATTRIBUTE);
+    expect(['row', 'grid', 'stack', 'block', 'own'].map(behavior)).toEqual(['avoid', 'avoid', null, null, 'auto']);
+  });
+
   it('does not touch the source', () => {
     marked('<p id="a" data-break-after="page"></p><p id="b"></p>');
     expect(document.querySelectorAll('[data-break-before]')).toHaveLength(0);

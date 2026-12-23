@@ -47,6 +47,24 @@ function cssAvoidsBreak(style: CSSStyleDeclaration | undefined, side: 'after' | 
 
 const HEADING = /^H[1-6]$/;
 
+const FLEX_OR_GRID = new Set(['flex', 'inline-flex', 'grid', 'inline-grid']);
+
+/**
+ * True when a flex or grid container lays children out side by side (a row
+ * of columns): two of its children share a line. Splitting it at child
+ * boundaries would put one column on this page and the next on the next.
+ * A grid of one column, or a flex column, stacks its children and splits.
+ */
+function hasSideBySideChildren(el: Element, style: CSSStyleDeclaration | undefined): boolean {
+  if (!style || !FLEX_OR_GRID.has(style.display)) return false;
+  const boxes = Array.from(el.children, (child) => child.getBoundingClientRect()).filter(
+    (box) => box.height > 0 && box.width > 0,
+  );
+  return boxes.some((a, i) =>
+    boxes.slice(i + 1).some((b) => a.top < b.bottom && b.top < a.bottom && (a.right <= b.left || b.right <= a.left)),
+  );
+}
+
 function cssForcesBreak(style: CSSStyleDeclaration | undefined, side: 'before' | 'after'): boolean {
   if (!style) return false;
   return (
@@ -88,8 +106,9 @@ export interface BreakHintOptions {
  *   after an element becomes a break before the next element in document
  *   order.
  * - Keep together → `data-break="avoid"` (unless the element sets
- *   `data-break`). Source: CSS `break-inside: avoid` (or legacy
- *   `page-break-inside: avoid`).
+ *   `data-break`). Sources: CSS `break-inside: avoid` (or legacy
+ *   `page-break-inside: avoid`), and flex/grid containers laying out their
+ *   children side by side (columns would split onto different pages).
  * - Keep with next → `data-keep-with-next`. Sources: the attribute, CSS
  *   `break-after: avoid` (or legacy `page-break-after: avoid`), and headings
  *   unless `keepHeadingsWithNext` is false or the heading says `="false"`.
@@ -116,7 +135,7 @@ export function markBreakHints(
       nextElementAfter(el, copy)?.setAttribute(PAGE_BREAK_BEFORE_ATTRIBUTE, 'page');
     }
 
-    if (!src.hasAttribute(BREAK_ATTRIBUTE) && cssAvoidsBreak(style, 'inside')) {
+    if (!src.hasAttribute(BREAK_ATTRIBUTE) && (cssAvoidsBreak(style, 'inside') || hasSideBySideChildren(src, style))) {
       el.setAttribute(BREAK_ATTRIBUTE, 'avoid');
     }
 

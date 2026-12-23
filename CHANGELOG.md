@@ -6,6 +6,7 @@ All notable changes to html-paginator. The format follows [Keep a Changelog](htt
 
 ### Fixed
 
+- Flex and grid rows of side-by-side columns are kept together (as `data-break="avoid"`) instead of splitting between columns, which put one column on the next page. Flex columns and one-column grids still split; `data-break="auto"` opts a row out.
 - Items are measured after the items already on their page, so styles that depend on siblings (`.a + .a { margin-top }`, `:not(:first-child)`) no longer overflow pages, and margins collapsing between items no longer waste space. `MeasureAdapter.measure` receives those items as an optional third argument.
 
 ## [1.1.0] - 2026-11-08
