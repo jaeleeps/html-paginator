@@ -828,7 +828,7 @@ The pipeline has two passes. Distribution, steps 1 to 3, follows this flowchart:
 
 0. **Prepare** -- The source is cloned. Footnotes, endnotes, captions, cross-references, the TOC and the index are resolved in the copy; page numbers they show are laid out with placeholders.
 
-1. **Measure** -- A hidden probe page with the same dimensions, margins, header, and footer is mounted in the document (one at a time, so each layout stays small). Each content element is temporarily placed inside it to get an accurate height from the browser's layout engine. Available body height is computed per page (it varies when headers/footers differ).
+1. **Measure** -- A hidden probe page with the same dimensions, margins, header, and footer is mounted in the document (one at a time, so each layout stays small). Each content element is temporarily placed inside it, after the elements already on its page, to get an accurate height from the browser's layout engine: what it adds to the page, so sibling selectors (`.a + .a`, `:first-child`) and margins collapsing between elements measure as they render. Available body height is computed per page (it varies when headers/footers differ).
 
 2. **Distribute** -- Items are walked top-to-bottom, filling the current page until the next element doesn't fit. Order is always preserved; items are never reordered to fill gaps.
 

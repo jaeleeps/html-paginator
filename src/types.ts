@@ -222,8 +222,13 @@ export type BreakBehavior = 'auto' | 'avoid' | 'clip';
  * for tests or non-standard measurement.
  */
 export interface MeasureAdapter {
-  /** Outer height of an item, laid out on the given page (1-based). */
-  measure(item: HTMLElement, page?: number): number;
+  /**
+   * Outer height of an item, laid out on the given page (1-based).
+   * `preceding` are the items already on the page, before it: the height
+   * it adds after them, where sibling styles and collapsing margins apply
+   * (an adapter may ignore it).
+   */
+  measure(item: HTMLElement, page?: number, preceding?: readonly HTMLElement[]): number;
   /** Available body height of the given page (1-based). */
   pageHeight(page: number): number;
   /**

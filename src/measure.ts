@@ -21,6 +21,10 @@ import { renderTemplate } from './renderTemplate';
  *   header and footer outer heights.
  * - Items are measured **in place inside the probe body** (temporarily moved,
  *   then restored), so they are laid out at the real page width.
+ * - Given the items already on the page, an item is measured after them, as
+ *   their next sibling: its height is what it adds to the body. Styles that
+ *   depend on siblings (`.a + .a`, `:first-child`) and margins collapsing
+ *   with the item before then measure as they render.
  *
  * Requires a layout engine (browser / headless Chromium). jsdom reports zero
  * dimensions — unit tests stub element metrics.
@@ -40,8 +44,10 @@ export interface DomMeasurer {
   /**
    * Outer height (incl. margins) of an item, laid out at the body width of
    * `page` (default: the page last passed to pageHeight/measure, else 1).
+   * With `preceding` (the items before it on the page), the height it adds
+   * after them.
    */
-  measure(item: HTMLElement, page?: number): number;
+  measure(item: HTMLElement, page?: number, preceding?: readonly HTMLElement[]): number;
   /** Available body height of the given page (1-based). */
   pageHeight(page: number): number;
   /**
@@ -70,7 +76,12 @@ interface Probe {
   footer: HTMLElement | null;
   /** Available body height, once measured. */
   height?: number;
+  /** Height of the body holding only `preceding` at `width`, last measured. */
+  context?: { preceding: HTMLElement[]; width: string; height: number };
 }
+
+const sameItems = (a: readonly HTMLElement[], b: readonly HTMLElement[]): boolean =>
+  a.length === b.length && a.every((el, i) => el === b[i]);
 
 /**
  * Placeholder context for probe headers/footers: totalPages is unknown while
@@ -169,6 +180,35 @@ export function createDomMeasurer(options: DomMeasurerOptions): DomMeasurer {
     }
   };
 
+  /**
+   * Height `item` adds to a body holding `before`: the body is measured with
+   * and without it. The body alone is remembered until the items change.
+   */
+  const measureAfter = (item: HTMLElement, page: number | undefined, before: HTMLElement[]): number => {
+    const probe = page !== undefined ? getProbe(page) : (currentProbe ?? getProbe(1));
+    const { body } = probe;
+    const places = before.map((el) => ({ el, parent: el.parentNode, next: el.nextSibling }));
+    for (const el of before) body.appendChild(el);
+    try {
+      const width = body.style.width;
+      let context = probe.context;
+      if (!context || context.width !== width || !sameItems(context.preceding, before)) {
+        context = { preceding: before, width, height: body.getBoundingClientRect().height };
+        probe.context = context;
+      }
+      return layoutIn(item, page, () => {
+        const height = body.getBoundingClientRect().height;
+        // Without layout (jsdom) the body reports 0: the item's own box.
+        return height === 0 ? measureOuterHeight(item) : Math.max(0, height - context!.height);
+      });
+    } finally {
+      for (const { el, parent, next } of places.reverse()) {
+        body.removeChild(el);
+        if (parent) parent.insertBefore(el, next);
+      }
+    }
+  };
+
   return {
     pageHeight(page: number): number {
       const probe = getProbe(page);
@@ -183,7 +223,9 @@ export function createDomMeasurer(options: DomMeasurerOptions): DomMeasurer {
       return probe.height;
     },
 
-    measure(item: HTMLElement, page?: number): number {
+    measure(item: HTMLElement, page?: number, preceding?: readonly HTMLElement[]): number {
+      const before = preceding?.filter((el) => el !== item) ?? [];
+      if (before.length > 0) return measureAfter(item, page, before);
       // The body holds only `item`: its height is the item's margin box,
       // including margins of descendants that collapse through it. Never
       // less than the item's own box (without layout, e.g. jsdom, the body

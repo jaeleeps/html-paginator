@@ -1,0 +1,43 @@
+<!doctype html>
+<!--
+  Context-dependent layout fixture (letter, 0.5in margins: 960px body).
+  A. sibling margins: 12 x 200px sections, 30mm (~113px) between them
+     (.s + .s): 3 per page (200 + 2 x 313 = 826; a 4th needs 1139)
+  B. a two-column flex row (two 300px columns) after an 800px filler:
+     moves to the next page whole
+  C. a 1200px data-break="avoid" block: overflows, reported
+  D. classes from the source scope: p styled by .scoped p
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<title>html-paginator context fixture</title>
+<style>
+  body { margin: 0; font: 14px/1.4 Helvetica, Arial, sans-serif; }
+  .s { height: 200px; margin: 0; background: #eef; }
+  .s + .s { margin-top: 30mm; }
+  .fill { height: 800px; background: #efe; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; height: 300px; background: #fee; }
+  .row > .short { height: 100px; }
+  .tall { height: 1200px; background: #ffe; }
+  .scoped p { height: 50px; margin: 0; }
+</style>
+</head>
+<body>
+<div id="src" class="scoped">
+  <div class="s">S01</div><div class="s">S02</div><div class="s">S03</div><div class="s">S04</div>
+  <div class="s">S05</div><div class="s">S06</div><div class="s">S07</div><div class="s">S08</div>
+  <div class="s">S09</div><div class="s">S10</div><div class="s">S11</div><div class="s">S12</div>
+  <div class="fill" data-break-before="page">FILL</div>
+  <div class="row"><div class="short">ROW-LEFT</div><div>ROW-RIGHT</div></div>
+  <div class="tall" data-break="avoid">TALL</div>
+  <p data-break-before="page">SCOPED</p>
+</div>
+<script src="/dist/index.global.js"></script>
+<script>
+  window.result = htmlPaginator.createPaginator({ source: '#src', page: { size: 'letter', margin: '0.5in' } }).paginate();
+  document.documentElement.dataset.paginated = 'true';
+</script>
+</body>
+</html>

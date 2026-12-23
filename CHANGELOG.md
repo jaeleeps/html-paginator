@@ -2,6 +2,12 @@
 
 All notable changes to html-paginator. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Items are measured after the items already on their page, so styles that depend on siblings (`.a + .a { margin-top }`, `:not(:first-child)`) no longer overflow pages, and margins collapsing between items no longer waste space. `MeasureAdapter.measure` receives those items as an optional third argument.
+
 ## [1.1.0] - 2026-11-08
 
 Word-like layout: sections, footnotes and endnotes, a table of contents and an index, columns, running headers, facing pages and more. Everything new is opt-in, and no export was removed, but **existing documents can paginate differently** (see Changed).
