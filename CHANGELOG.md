@@ -2,21 +2,23 @@
 
 All notable changes to html-paginator. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-23
+
+Measurement that follows the page's real layout, overflow reporting, page classes, and table and headless-PDF improvements. No export was removed, and `run()` / `runWhenReady()` now return a result where they returned nothing, but **existing documents can paginate differently** (see Changed).
+
+### Changed
+
+- **Items are measured after the items already on their page.** Styles that depend on siblings (`.a + .a { margin-top }`, `:not(:first-child)`) are now measured as they render, so such pages no longer overflow. Margins between items are counted once instead of twice, so pages can fit more. `MeasureAdapter.measure` receives the preceding items as an optional third argument. (#62)
+- **Side-by-side flex and grid rows are kept together** (as `data-break="avoid"`) instead of splitting between columns, which put one column on the next page. Flex columns and one-column grids still split. `data-break="auto"` opts a row out. A row taller than a page now overflows and is reported in `overflows`. (#63)
 
 ### Added
 
-- **Overflow reporting.** `paginate()` returns `overflows`, listing content that runs past the bottom of a page as `{ page, element, clipped }`: an unsplittable block taller than a page, or content that renders taller than it was measured (each rendered page is checked). Such pages get `data-hp-overflow`. The print handle's `run()` and `runWhenReady()` now return the result too, so a headless PDF pipeline can fail instead of shipping clipped pages.
-- **Page classes.** `className` in any page layer (default, first, odd/even, override, section) adds classes to its pages, and pages carry their section name as `data-page-section`. `pagesClass` adds classes to the pages container, so CSS scoped to the source's classes (`.report p`) keeps applying to the pages. Both are on the measuring probe as well. Declaratively: `data-hp-class`, `data-hp-pages-class`.
-- **Table captions on continuation pages:** `repeatTableCaption`, or `data-repeat-caption` per table. Style the repeats with `table[data-hp-continued] > caption`.
-- **Least rows at a table split:** `minTableRows`, or `data-min-rows="N"` (or `"N M"`) per table, so a header is never left at the foot of a page with a single row. Engine hook: `minSplit`.
-- `html-paginator/auto/global`: the auto entry as a classic script (`dist/auto.global.js`), for HTML injected with Puppeteer's `page.setContent`. The README documents it, and that the `html-paginator/global` bundle's `window.htmlPaginator` is the API namespace (`htmlPaginator.bindPrintPagination().runWhenReady()`), not the print handle.
-- `repository`, `homepage` and `bugs` in package.json.
-
-### Fixed
-
-- Flex and grid rows of side-by-side columns are kept together (as `data-break="avoid"`) instead of splitting between columns, which put one column on the next page. Flex columns and one-column grids still split; `data-break="auto"` opts a row out.
-- Items are measured after the items already on their page, so styles that depend on siblings (`.a + .a { margin-top }`, `:not(:first-child)`) no longer overflow pages, and margins collapsing between items no longer waste space. `MeasureAdapter.measure` receives those items as an optional third argument.
+- **Overflow reporting.** `paginate()` returns `overflows`, listing content that runs past the bottom of a page as `{ page, element, clipped }`. It covers an unsplittable block taller than a page, and content that renders taller than it was measured (each rendered page is checked). Such pages get `data-hp-overflow`. The print handle's `run()` and `runWhenReady()` return the result too, so a headless PDF pipeline can fail instead of shipping clipped pages. (#64)
+- **Page classes.** `className` in any page layer (default, first, odd/even, override, section) adds classes to its pages, and pages carry their section name as `data-page-section`. `pagesClass` adds classes to the pages container, so CSS scoped to the source's classes (`.report p`) keeps applying to the pages. Both also apply to the hidden page used for measuring. Declaratively: `data-hp-class`, `data-hp-pages-class`. (#65)
+- **Table captions on continuation pages:** `repeatTableCaption`, or `data-repeat-caption` per table. Style the repeats with `table[data-hp-continued] > caption`. (#66)
+- **Minimum rows at a table split:** `minTableRows`, or `data-min-rows="N"` (or `"N M"`) per table, so a header is never left at the foot of a page with a single row. Engine hook: `minSplit`. (#66)
+- **`html-paginator/auto/global`:** the auto entry as a classic script (`dist/auto.global.js`), for HTML injected with Puppeteer's `page.setContent`. The README also documents that the `html-paginator/global` bundle's `window.htmlPaginator` is the API namespace (`htmlPaginator.bindPrintPagination().runWhenReady()`), not the print handle. (#67)
+- `repository`, `homepage` and `bugs` in package.json. (#67)
 
 ## [1.1.0] - 2026-11-08
 
@@ -63,6 +65,7 @@ Word-like layout: sections, footnotes and endnotes, a table of contents and an i
 
 Initial release: greedy first-fit pagination with per-page headers and footers, `data-break` control, table splitting with repeated headers, a declarative mode and print-ready output.
 
+[1.2.0]: https://github.com/jaeleeps/html-paginator/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jaeleeps/html-paginator/compare/21426b4...v1.1.0
 [1.0.1]: https://www.npmjs.com/package/html-paginator/v/1.0.1
 [1.0.0]: https://www.npmjs.com/package/html-paginator/v/1.0.0
