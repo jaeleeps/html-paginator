@@ -7,6 +7,7 @@ All notable changes to html-paginator. The format follows [Keep a Changelog](htt
 ### Added
 
 - **Overflow reporting.** `paginate()` returns `overflows`, listing content that runs past the bottom of a page as `{ page, element, clipped }`: an unsplittable block taller than a page, or content that renders taller than it was measured (each rendered page is checked). Such pages get `data-hp-overflow`. The print handle's `run()` and `runWhenReady()` now return the result too, so a headless PDF pipeline can fail instead of shipping clipped pages.
+- **Page classes.** `className` in any page layer (default, first, odd/even, override, section) adds classes to its pages, and pages carry their section name as `data-page-section`. `pagesClass` adds classes to the pages container, so CSS scoped to the source's classes (`.report p`) keeps applying to the pages. Both are on the measuring probe as well. Declaratively: `data-hp-class`, `data-hp-pages-class`.
 
 ### Fixed
 

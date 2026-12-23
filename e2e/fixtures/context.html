@@ -6,7 +6,7 @@
   B. a two-column flex row (100px and 300px columns) after an 800px
      filler: moves to the next page whole
   C. a 1200px data-break="avoid" block: overflows, reported
-  D. classes from the source scope: p styled by .scoped p
+  D. classes from the source scope: p styled by .scoped p (pagesClass)
   E. a one-column grid and a flex column (100px and 300px children) after
      an 800px filler: split between their children
 -->
@@ -46,7 +46,11 @@
 </div>
 <script src="/dist/index.global.js"></script>
 <script>
-  window.result = htmlPaginator.createPaginator({ source: '#src', page: { size: 'letter', margin: '0.5in' } }).paginate();
+  window.result = htmlPaginator.createPaginator({
+    source: '#src',
+    pagesClass: 'scoped',
+    page: { size: 'letter', margin: '0.5in' },
+  }).paginate();
   document.documentElement.dataset.paginated = 'true';
 </script>
 </body>

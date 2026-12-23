@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
-import { CLASS_NAMES, createPaginator } from '../src/index';
+import { CLASS_NAMES, createDomMeasurer, createPaginator } from '../src/index';
 import type {
   BreakBehavior,
   HeaderFooterTemplate,
@@ -52,6 +52,35 @@ describe('createPaginator', () => {
   it('reports no overflows when everything fits', () => {
     const source = mountSource('<div data-h="20"></div><div data-h="50"></div>');
     expect(createPaginator({ source, measurer: stubMeasurer(60) }).paginate().overflows).toEqual([]);
+  });
+
+  it('adds page classes per layer, the section name, and pagesClass', () => {
+    const source = mountSource(
+      '<div data-h="50"></div><div data-h="50"></div><div data-h="50" data-section="legal"></div>',
+    );
+    const { pages } = createPaginator({
+      source,
+      measurer: stubMeasurer(60),
+      pagesClass: 'report  print',
+      page: { className: 'la' },
+      firstPage: { className: 'la cover' },
+      sections: { legal: { page: { className: 'la disclaimer-page' } } },
+    }).paginate();
+    expect(pages.map((p) => p.className)).toEqual(['hp-page la cover', 'hp-page la', 'hp-page la disclaimer-page']);
+    expect(pages.map((p) => p.getAttribute('data-page-section'))).toEqual([null, null, 'legal']);
+    expect(document.querySelector('.hp-pages')?.className).toBe('hp-pages report print');
+  });
+
+  it('puts the measuring probe inside pagesClass, like the pages', () => {
+    const item = document.createElement('p');
+    const measurer = createDomMeasurer({ document, pagesClass: 'report', page: { className: 'la' } });
+    const where = measurer.layout(item, 1, () => {
+      const page = item.closest('.hp-page')!;
+      return { page: page.className, holder: page.parentElement!.className };
+    });
+    expect(where).toEqual({ page: 'hp-page la', holder: 'report' });
+    measurer.dispose();
+    expect(document.querySelector('.report')).toBeNull();
   });
 
   it('passes the measurer the items already on the page, in order', () => {

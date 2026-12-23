@@ -63,6 +63,8 @@ import { createPaginator } from './createPaginator';
  *   (e.g. `data-hp-page-start="0"`, `data-hp-page-format="lower-roman"`);
  *   `data-hp-page-chapter="1"` (+ `-separator`) prefixes the chapter number.
  * - `data-hp-repeat-table-head` (boolean attribute) enables repeatTableHead.
+ * - `data-hp-class` adds classes to pages (or a page group's / section's
+ *   pages); `data-hp-pages-class` to the pages container.
  * - `data-hp-footnote-restart` / `-format` / `-position` and `data-hp-endnote-location` /
  *   `-restart` / `-format` set the footnote and endnote options.
  * - `<div data-hp-section="name">` groups describe `sections[name]` (started
@@ -92,6 +94,8 @@ export const DECLARATIVE_ATTRIBUTES = {
   pageBorder: 'data-hp-page-border',
   pageBorderFrom: 'data-hp-page-border-from',
   pageBorderOffset: 'data-hp-page-border-offset',
+  className: 'data-hp-class',
+  pagesClass: 'data-hp-pages-class',
   lineNumbers: 'data-hp-line-numbers',
   lineNumbersStart: 'data-hp-line-numbers-start',
   lineNumbersCountBy: 'data-hp-line-numbers-count-by',
@@ -198,6 +202,8 @@ function parsePageAttrs(el: Element): PageConfig {
   if (gutter) config.gutter = gutter;
   const gutterPosition = el.getAttribute(A.gutterPosition);
   if (gutterPosition) config.gutterPosition = gutterPosition.trim() as PageConfig['gutterPosition'];
+  const className = el.getAttribute(A.className);
+  if (className !== null) config.className = className;
   const verticalAlign = el.getAttribute(A.verticalAlign);
   if (verticalAlign) config.verticalAlign = verticalAlign.trim() as PageConfig['verticalAlign'];
   const pageBorder = el.getAttribute(A.pageBorder)?.trim();
@@ -317,6 +323,9 @@ export function parseDeclarativeConfig(doc: Document): PaginatorConfig | null {
 
   const numbering = parseNumbering(configEl, content);
   if (numbering) config.pageNumbers = numbering;
+
+  const pagesClass = configEl?.getAttribute(A.pagesClass) ?? content.getAttribute(A.pagesClass);
+  if (pagesClass) config.pagesClass = pagesClass;
 
   // Footnote and endnote options, from the config element or the content.
   const option = (attr: string): string | undefined =>

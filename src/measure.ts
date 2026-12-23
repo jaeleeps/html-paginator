@@ -1,7 +1,7 @@
 import type { PageConfig } from './types';
 import { CLASS_NAMES } from './buildPages';
 import { columnWidth } from './pageConfig';
-import { pagePadding, slotArea } from './pageFrame';
+import { addClasses, markPage, pagePadding, slotArea } from './pageFrame';
 import type { PageVariants } from './pageConfig';
 import { createPageLayout } from './layout';
 import type { PageLayout } from './layout';
@@ -38,6 +38,8 @@ export interface DomMeasurerOptions extends PageVariants {
   pageOverrides?: Record<number, PageConfig>;
   /** Page layout being recorded by distribution (built from the options otherwise). */
   layout?: PageLayout;
+  /** Classes of the element holding the probe (the pages container's, see `pagesClass`). */
+  pagesClass?: string;
 }
 
 export interface DomMeasurer {
@@ -97,6 +99,13 @@ export function createDomMeasurer(options: DomMeasurerOptions): DomMeasurer {
   let currentProbe: Probe | null = null;
   /** The probe in the document. Only one is, so each layout stays small. */
   let attached: Probe | null = null;
+  /** With `pagesClass`, the probe sits in an element with those classes, like pages in their container. */
+  let holder: HTMLElement | null = null;
+  if (options.pagesClass?.trim()) {
+    holder = doc.createElement('div');
+    addClasses(holder, options.pagesClass);
+    doc.body.appendChild(holder);
+  }
 
   const getProbe = (page: number): Probe => {
     let probe = probes.get(page);
@@ -106,7 +115,7 @@ export function createDomMeasurer(options: DomMeasurerOptions): DomMeasurer {
     }
     if (probe !== attached) {
       attached?.pageEl.remove();
-      doc.body.appendChild(probe.pageEl);
+      (holder ?? doc.body).appendChild(probe.pageEl);
       attached = probe;
     }
     currentProbe = probe;
@@ -119,6 +128,7 @@ export function createDomMeasurer(options: DomMeasurerOptions): DomMeasurer {
 
     const pageEl = doc.createElement('div');
     pageEl.className = CLASS_NAMES.page;
+    markPage(pageEl, config, ctx.section);
     pageEl.style.width = config.size.width;
     pageEl.style.height = config.size.height;
     const header = renderTemplate(config.header, ctx, doc);
@@ -250,6 +260,8 @@ export function createDomMeasurer(options: DomMeasurerOptions): DomMeasurer {
       probes.clear();
       currentProbe = null;
       attached = null;
+      holder?.remove();
+      holder = null;
     },
   };
 }

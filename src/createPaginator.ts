@@ -151,7 +151,7 @@ export function createPaginator(config: PaginatorConfig): Paginator {
     // Headers are measured with the longest running values.
     layout.setRunning(longestRunning(copy));
     const measurer: MeasureAdapter =
-      resolved.measurer ?? createDomMeasurer({ document: doc, layout });
+      resolved.measurer ?? createDomMeasurer({ document: doc, layout, pagesClass: resolved.pagesClass });
 
     // Paragraphs split between lines and rows across pages when the
     // measurer can lay them out.
@@ -299,6 +299,7 @@ export function createPaginator(config: PaginatorConfig): Paginator {
       const built = buildPages(distributed, {
         document: doc,
         layout,
+        pagesClass: resolved.pagesClass,
         renderNotes: footnotes ? (notes) => footnotes.area(notes) : undefined,
         notesBeneathText: notesBeneathText(resolved.footnotes),
         regionColumns: (page, index) =>

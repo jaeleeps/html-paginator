@@ -372,6 +372,29 @@ createPaginator({
 - It is drawn in `div.hp-page-border`, out of the flow, so it never affects pagination. From the text it is an outline around the margin box, so a header or footer inside the margins (no `headerDistance` / `footerDistance`) is inside the border, like Word's "Surround header/footer" option.
 - Declaratively: `data-hp-page-border="1px solid #000"` (or `none`), with `data-hp-page-border-from="text"` and `data-hp-page-border-offset`.
 
+### Page classes and scoped styles
+
+`className` adds classes to the page element, so page-level CSS can differ per page, first page or section. Every page also carries the name of its section as `data-page-section`. `pagesClass` adds classes to the container of all pages:
+
+```js
+createPaginator({
+  source: '.report',
+  pagesClass: 'report',                         // .report p { ... } still applies
+  page: { className: 'la' },
+  sections: { disclaimer: { page: { className: 'la disclaimer-page' } } },
+});
+```
+
+```css
+.hp-page.la { /* ... */ }
+.hp-page[data-page-section="disclaimer"] .hp-footer { display: none; }
+```
+
+- Pages are rendered after the source (or in `target`), outside it, and the source is hidden. CSS scoped to the source by a class (`.report p`) applies to the pages only if that class is in `pagesClass`. CSS scoped by its id (`#content p`) or with a child combinator from it (`.report > p`) does not apply, because ids are unique and the pages add elements in between. Scope such rules by a class on the body or on a wrapper inside the source instead.
+- Both classes are on the measuring probe too, so CSS keyed to them is measured as it renders.
+- A later layer's `className` replaces an earlier one's (as for every page setting). Repeat the shared classes in each layer.
+- Declaratively: `data-hp-class` on the config, content, a page group or a `data-hp-section` group, and `data-hp-pages-class` on the config or content.
+
 ### Headers and footers
 
 In the JS API, `header` and `footer` accept:
@@ -741,6 +764,7 @@ Create a paginator instance.
 | `splitParagraphs` | `boolean` | `true` | Split paragraphs between lines (widow/orphan control via CSS `orphans`/`widows`) |
 | `keepHeadingsWithNext` | `boolean` | `true` | Headings keep with the next element |
 | `injectStyles` | `boolean` | `true` | Inject built-in print/screen stylesheet |
+| `pagesClass` | `string` | none | Classes on the pages container (and the measuring probe), e.g. the source's, for CSS scoped to them |
 | `measurer` | `MeasureAdapter` | DOM layout | Custom measurement adapter: `measure(el, page?, preceding?)` (outer height of `el` on that page, after the `preceding` items already on it), `pageHeight(page)` (available body height), optional `layout(el, page, fn)` (run `fn` while `el` is laid out on that page; needed for paragraph splitting), optional `dispose()` |
 
 **`Paginator`**
@@ -817,6 +841,8 @@ Side-effect import that calls `bindPrintPagination()` and exposes the handle as 
 | `data-hp-endnote-location` / `-restart` / `-format` | config / content | Endnotes at the end of the `document` or each `section`; `continuous` or `section` numbering; number style |
 | `data-hp-vertical-align` | config / content / section group | `top`, `center` or `bottom` (Word's vertical alignment) |
 | `data-hp-page-border` / `-from` / `-offset` | config / content / section group | Page border (CSS border or `none`), measured from `edge` or `text` |
+| `data-hp-class` | config / content / page or section group | Classes added to those pages (`className`) |
+| `data-hp-pages-class` | config / content | Classes added to the pages container (`pagesClass`) |
 | `data-hp-line-numbers` (+ `-start`, `-count-by`, `-distance`) | config / content / section group | Line numbers: `page`, `section`, `continuous` restart, or `none` |
 | `data-hp-suppress-line-numbers` | content elements | Leave the element's lines unnumbered |
 | `data-hp-running` | content elements | Set a running header value of that name (headings set `h1`…`h6` on their own) |
